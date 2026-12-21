@@ -1,0 +1,31 @@
+# Build output
+build/
+
+# Local configuration, match records and game archives
+config.json
+match_*.json
+matches/
+*.pgn
+*.epd
+
+# External tools and engines (not part of the engine source)
+tools/
+engines/
+
+# Legacy prototypes and development-only files
+src/stenka/
+src/debug_perft.cpp
+
+# Binaries and object files
+*.exe
+*.o
+*.obj
+
+# Python / editors / OS
+__pycache__/
+*.pyc
+.vs/
+.vscode/
+*.swp
+Thumbs.db
+desktop.ini

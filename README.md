@@ -1,0 +1,109 @@
+# Stenka
+
+Stenka is a UCI chess engine written in C++17 with a hand-crafted evaluation (HCE) and a multi-threaded alpha-beta search.
+
+- **Author:** Nikolay Kralev
+- **License:** GNU General Public License v3.0 or later (see [LICENSE](LICENSE))
+
+## Features
+
+- Bitboard position representation with magic-bitboard sliding attacks
+- Hand-crafted tapered evaluation: material and piece-square tables, pawn structure, mobility, king safety, threats and passed pawns
+- Principal Variation Search (PVS) with aspiration windows
+- Transposition table with Zobrist hashing and prefetch
+- Null-move pruning, ProbCut and internal iterative reduction
+- Late move reductions with correction history and singular extensions
+- Capture, continuation and correction history heuristics
+- Late move pruning, futility pruning, SEE pruning and delta pruning in quiescence search
+- Multi-threaded search (lazy SMP, up to 16 threads, default 3)
+- Low-latency time management with configurable move overhead
+
+## Strength
+
+Measured in 400-game matches at 1s + 0.01s increment, 6 concurrent games, Hash 16 MB, using the UHO_4060_v2 opening book:
+
+| Match | Score | W / D / L | Elo |
+|-------|-------|-----------|-----|
+| Stenka v8 vs Sonnet 5.5 (HCE) | 77.38% | +246 =127 -27 | +213.60 ± 28.81 |
+| Stenka v8 vs Stenka v4 | 61.75% | +175 =144 -81 | +83.20 ± 26.41 |
+
+## UCI options
+
+| Option | Type | Default | Range | Description |
+|--------|------|---------|-------|-------------|
+| `Hash` | spin | 256 | 1–65536 | Transposition table size in MB |
+| `Threads` | spin | 3 | 1–16 | Number of search threads |
+| `Move Overhead` | spin | 100 | 0–5000 | Time in milliseconds reserved for GUI and communication latency |
+| `Clear Hash` | button | — | — | Clears the transposition table |
+
+Advanced search and evaluation parameters are also exposed as UCI spin options for tuning.
+
+## Building
+
+Requires a C++17 compiler with `std::thread` support (g++ or MinGW-w64).
+
+Windows (PowerShell):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
+```
+
+The default output is `build\Stenka.exe`.
+
+Manual build:
+
+```bash
+# Linux / macOS
+g++ -std=c++17 -O3 -march=native -pthread -fno-exceptions -DNDEBUG -o Stenka src/engine/*.cpp
+```
+
+```powershell
+# Windows (MinGW-w64)
+g++ -std=c++17 -O3 -march=native -static -fno-exceptions -DNDEBUG -o build\Stenka.exe src\engine\*.cpp
+```
+
+`-march=native` optimises for the local CPU; drop it to build a portable binary.
+
+## Testing
+
+The regression suite requires Python 3 and g++:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\regress.ps1
+```
+
+It checks:
+
+1. Perft counts on standard test positions
+2. Tactical search: the engine must play `d4e5` (Bxe5) in a known position at depths 5–10
+3. `go nodes` node limit handling
+4. Short UCI self-play smoke test
+5. Zobrist `key`/`pawnKey` consistency via random make/unmake games
+
+## Project structure
+
+```text
+src/engine/   Engine sources (UCI, search, evaluation, position, bitboards, SEE)
+scripts/      Build and regression scripts
+LICENSE       GNU General Public License v3.0
+```
+
+## License
+
+```text
+Stenka - UCI chess engine
+Copyright (C) 2026 Nikolay Kralev
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+```
