@@ -8,7 +8,8 @@ param(
 #   3) Qe5 position search check (must return Bxe5 = d4e5 at depth 5..10)
 #   4) `go nodes` limit check
 #   5) short UCI self-play smoke test
-#   6) Zobrist key/pawnKey random do/undo test (keytest)
+#   6) UCI ponder protocol (go ponder / ponderhit / stop)
+#   7) Zobrist key/pawnKey random do/undo test (keytest)
 #
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\regress.ps1
 #        powershell -NoProfile -ExecutionPolicy Bypass -File scripts\regress.ps1 -Exe build\Stenka.exe -SkipBuild
@@ -48,6 +49,7 @@ Invoke-Step "perft" { python (Join-Path $scriptDir "perft_suite.py") $Exe }
 Invoke-Step "Qe5" { python (Join-Path $scriptDir "qe5_check.py") $Exe }
 Invoke-Step "node limit" { python (Join-Path $scriptDir "node_limit_check.py") $Exe }
 Invoke-Step "self-play smoke" { python (Join-Path $scriptDir "selfplay_check.py") $Exe }
+Invoke-Step "ponder protocol" { python (Join-Path $scriptDir "ponder_check.py") $Exe }
 
 Invoke-Step "keytest (Zobrist do/undo)" {
     $ktExe = Join-Path $env:TEMP "stenka_regress_keytest.exe"

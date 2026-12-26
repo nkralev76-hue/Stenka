@@ -24,7 +24,8 @@ Runs:
 2. `regress\qe5_check.py` — the `Qe5??` position must return `d4e5` (Bxe5) at depth 5–10.
 3. `regress\node_limit_check.py` — `go nodes 10000` must stop by itself and return a move.
 4. `regress\selfplay_check.py` — two instances play short UCI games without crashing.
-5. `regress\keytest.cpp` — random do/undo games verify Zobrist `key`/`pawnKey` after every move
+5. `regress\ponder_check.py` — real UCI pondering (`go ponder`, `ponderhit`, `stop`, immediate move after a long ponder).
+6. `regress\keytest.cpp` — random do/undo games verify Zobrist `key`/`pawnKey` after every move
    (including promotion-heavy FENs).
 
 ## Matches

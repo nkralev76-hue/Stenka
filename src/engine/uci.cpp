@@ -253,16 +253,22 @@ int main(int argc, char** argv) {
                 auto localPos = std::make_shared<Position>();
                 localPos->copy_from(pos);
                 searching.store(true);
+                uint64_t gen = Search::start_generation();
                 worker = std::thread([localPos, lim]() {
                     Search::go(*localPos, lim);
                 });
+                // Make sure go() has initialized startTime, stop flags and the
+                // ponder state before the next command (ponderhit/stop) is read.
+                Search::wait_started(gen);
             }
         } else if (cmd == "stop") {
             Search::stop();
             joinWorker();
         } else if (cmd == "ponderhit") {
-            // search continues until time runs out; we simply wait
-            joinWorker();
+            // Convert the running ponder search into a normal timed search.
+            // The worker keeps running and prints bestmove when its time is up
+            // (or immediately if the pondered search already met its budget).
+            Search::ponderhit();
         } else if (cmd == "quit") {
             Search::stop();
             joinWorker();

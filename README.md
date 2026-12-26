@@ -16,6 +16,7 @@ Stenka is a UCI chess engine written in C++17 with a hand-crafted evaluation (HC
 - Capture, continuation and correction history heuristics
 - Late move pruning, futility pruning, SEE pruning and delta pruning in quiescence search
 - Multi-threaded search (lazy SMP, up to 16 threads, default 3)
+- Real UCI pondering: searches on the opponent's time, resumes as a timed search on `ponderhit`, and moves immediately when the opponent's think time already exceeded the move budget
 - Low-latency time management with configurable move overhead
 
 ## Strength
@@ -78,7 +79,8 @@ It checks:
 2. Tactical search: the engine must play `d4e5` (Bxe5) in a known position at depths 5–10
 3. `go nodes` node limit handling
 4. Short UCI self-play smoke test
-5. Zobrist `key`/`pawnKey` consistency via random make/unmake games
+5. UCI ponder protocol: `go ponder`, `ponderhit`, `stop`, immediate move after a long ponder
+6. Zobrist `key`/`pawnKey` consistency via random make/unmake games
 
 ## Project structure
 

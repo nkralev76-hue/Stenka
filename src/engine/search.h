@@ -47,6 +47,12 @@ std::string option_list();
 Move go(Position& pos, const Limits& limits);
 
 void stop();
+void ponderhit();
+
+// Generation counter used by the UCI layer to wait until an asynchronous
+// (infinite/ponder) search has finished initializing before reading more input.
+uint64_t start_generation();
+void wait_started(uint64_t previousGeneration);
 
 // Tunables
 struct Tunables {

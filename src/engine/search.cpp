@@ -216,9 +216,12 @@ std::atomic<bool> stopSearch{false};
 std::atomic<bool> stopFlag{false};
 uint64_t nodeLimit = 0;
 bool nodesLimited = false;
-bool timeLimited = false;
+std::atomic<bool> timeLimited{false};
 int64_t softLimitMs = INT64_MAX;
 int64_t hardLimitMs = INT64_MAX;
+std::mutex searchStateMutex;
+bool ponderActive = false;
+std::atomic<uint64_t> goGeneration{0};
 uint64_t publishedNodes[MAX_THREADS] = {};
 int activeThreads = 1;
 
@@ -238,7 +241,8 @@ inline void checkTime() {
         stopSearch.store(true, std::memory_order_relaxed);
         return;
     }
-    if (timeLimited && elapsed() >= hardLimitMs) stopSearch.store(true, std::memory_order_relaxed);
+    if (timeLimited.load(std::memory_order_relaxed) && elapsed() >= hardLimitMs)
+        stopSearch.store(true, std::memory_order_relaxed);
 }
 
 inline void tick_node() {
@@ -898,7 +902,7 @@ Move iterate(Position& pos, const std::vector<Move>& legalMoves, int maxDepth, b
         printf("\n");
         fflush(stdout);
 
-        if (timeLimited) {
+        if (timeLimited.load(std::memory_order_relaxed)) {
             int64_t used = elapsed();
             double f = 1.0;
             if (stable >= 8) f *= 0.60; else if (stable >= 5) f *= 0.75; else if (stable >= 3) f *= 0.90;
@@ -1076,45 +1080,71 @@ std::string option_list() {
 }
 
 void stop() {
+    std::lock_guard<std::mutex> lk(searchStateMutex);
     stopFlag.store(true);
     stopSearch.store(true);
 }
 
-Move go(Position& pos, const Limits& limits) {
-    startTime = Clock::now();
-    stopFlag.store(false);
-    stopSearch.store(false);
-    nodesLimited = limits.nodes > 0;
-    nodeLimit = limits.nodes;
-    timeLimited = false;
-    softLimitMs = INT64_MAX;
-    hardLimitMs = INT64_MAX;
+// The GUI confirmed our predicted opponent move. Continue the running ponder
+// search as a normal timed search. If the pondered search has already used the
+// move's time budget while the opponent was thinking, play immediately.
+void ponderhit() {
+    std::lock_guard<std::mutex> lk(searchStateMutex);
+    if (!ponderActive) return;
+    ponderActive = false;
+    if (elapsed() >= softLimitMs) stopSearch.store(true, std::memory_order_relaxed);
+    timeLimited.store(true, std::memory_order_release);
+}
 
-    // Time management (ported from Sonnet 5.5)
+uint64_t start_generation() {
+    return goGeneration.load(std::memory_order_acquire);
+}
+
+void wait_started(uint64_t previousGeneration) {
+    while (goGeneration.load(std::memory_order_acquire) == previousGeneration)
+        std::this_thread::yield();
+}
+
+Move go(Position& pos, const Limits& limits) {
     int64_t myClockMs = -1;
-    if (limits.movetime > 0) {
-        int64_t m = std::max<int64_t>(1, int64_t(limits.movetime) - T.moveOverhead);
-        softLimitMs = hardLimitMs = m;
-        timeLimited = true;
-    } else if (limits.hasClock) {
-        int64_t myTime = (pos.side == WHITE) ? limits.wtime : limits.btime;
-        myClockMs = myTime;
-        int64_t myInc = (pos.side == WHITE) ? limits.winc : limits.binc;
-        int64_t avail = std::max<int64_t>(1, myTime - T.moveOverhead);
-        double movesLeft = limits.movestogo > 0 ? std::min(limits.movestogo, 50) + 0.5
-                                               : std::max(22.0, 40.0 - (pos.gamePly / 2 + 1) * 0.35);
-        double soft = double(avail) / movesLeft + double(myInc) * 0.8;
-        soft = std::min(soft, double(avail) * 0.45);
-        double hard = std::min(soft * 4.5, double(avail) * 0.70);
-        if (limits.movestogo == 1) {
-            soft = std::min(soft, double(avail) * 0.6);
-            hard = double(avail) * 0.85;
+    {
+        std::lock_guard<std::mutex> lk(searchStateMutex);
+        startTime = Clock::now();
+        stopFlag.store(false);
+        stopSearch.store(false);
+        nodesLimited = limits.nodes > 0;
+        nodeLimit = limits.nodes;
+        timeLimited.store(false, std::memory_order_relaxed);
+        softLimitMs = INT64_MAX;
+        hardLimitMs = INT64_MAX;
+
+        // Time management (ported from Sonnet 5.5)
+        if (limits.movetime > 0) {
+            int64_t m = std::max<int64_t>(1, int64_t(limits.movetime) - T.moveOverhead);
+            softLimitMs = hardLimitMs = m;
+            timeLimited.store(true, std::memory_order_relaxed);
+        } else if (limits.hasClock) {
+            int64_t myTime = (pos.side == WHITE) ? limits.wtime : limits.btime;
+            myClockMs = myTime;
+            int64_t myInc = (pos.side == WHITE) ? limits.winc : limits.binc;
+            int64_t avail = std::max<int64_t>(1, myTime - T.moveOverhead);
+            double movesLeft = limits.movestogo > 0 ? std::min(limits.movestogo, 50) + 0.5
+                                                   : std::max(22.0, 40.0 - (pos.gamePly / 2 + 1) * 0.35);
+            double soft = double(avail) / movesLeft + double(myInc) * 0.8;
+            soft = std::min(soft, double(avail) * 0.45);
+            double hard = std::min(soft * 4.5, double(avail) * 0.70);
+            if (limits.movestogo == 1) {
+                soft = std::min(soft, double(avail) * 0.6);
+                hard = double(avail) * 0.85;
+            }
+            softLimitMs = std::max<int64_t>(1, int64_t(soft));
+            hardLimitMs = std::max<int64_t>(softLimitMs, int64_t(hard));
+            timeLimited.store(true, std::memory_order_relaxed);
         }
-        softLimitMs = std::max<int64_t>(1, int64_t(soft));
-        hardLimitMs = std::max<int64_t>(softLimitMs, int64_t(hard));
-        timeLimited = true;
+        if (limits.infinite || limits.ponder) timeLimited.store(false, std::memory_order_relaxed);
+        ponderActive = limits.ponder;
+        goGeneration.fetch_add(1, std::memory_order_release);
     }
-    if (limits.infinite || limits.ponder) timeLimited = false;
 
     int maxDepth = limits.depth > 0 ? limits.depth : 100;
     if (maxDepth > MAX_PLY - 8) maxDepth = MAX_PLY - 8;
@@ -1178,6 +1208,10 @@ Move go(Position& pos, const Limits& limits) {
     if (ponderMove != MOVE_NONE) printf(" ponder %s", move_to_str(ponderMove).c_str());
     printf("\n");
     fflush(stdout);
+    {
+        std::lock_guard<std::mutex> lk(searchStateMutex);
+        ponderActive = false;
+    }
     return best;
 }
 
