@@ -5,6 +5,10 @@ Stenka is a UCI chess engine written in C++17 with a hand-crafted evaluation (HC
 - **Author:** Nikolay Kralev
 - **License:** GNU General Public License v3.0 or later (see [LICENSE](LICENSE))
 
+## Download
+
+Prebuilt Windows x86-64 binaries (portable and native) are available in [Releases](https://github.com/nkralev76-hue/Stenka/releases/latest). Source archives for every release are attached to the same release page.
+
 ## Features
 
 - Bitboard position representation with magic-bitboard sliding attacks
