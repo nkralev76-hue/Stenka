@@ -13,6 +13,7 @@ Prebuilt Windows x86-64 binaries (portable and native) are available in [Release
 
 - Bitboard position representation with magic-bitboard sliding attacks
 - Hand-crafted tapered evaluation: material and piece-square tables, pawn structure, mobility, king safety, threats and passed pawns
+- Optional NNUE evaluation: embedded self-trained 768→256 residual network (clipped ReLU, incremental int16 accumulator with AVX2 fast path) that refines the HCE score when enabled with `UseNNUE true`
 - Principal Variation Search (PVS) with aspiration windows
 - Transposition table with Zobrist hashing and prefetch
 - Null-move pruning, ProbCut and internal iterative reduction
@@ -31,6 +32,7 @@ Measured in 400-game matches at 1s + 0.01s increment, 6 concurrent games, Hash 1
 |-------|-------|-----------|-----|
 | Stenka v8 vs Sonnet 5.5 (HCE) | 77.38% | +246 =127 -27 | +213.60 ± 28.81 |
 | Stenka v8 vs Stenka v4 | 61.75% | +175 =144 -81 | +83.20 ± 26.41 |
+| Stenka v8.1 + NNUE residual (`UseNNUE true`) vs Stenka v8.1 (HCE) | 63.38% | +205 =97 -98 | +95.26 ± 30.50 |
 
 ## UCI options
 
@@ -40,6 +42,8 @@ Measured in 400-game matches at 1s + 0.01s increment, 6 concurrent games, Hash 1
 | `Threads` | spin | 3 | 1–16 | Number of search threads |
 | `Move Overhead` | spin | 100 | 0–5000 | Time in milliseconds reserved for GUI and communication latency |
 | `Clear Hash` | button | — | — | Clears the transposition table |
+| `UseNNUE` | check | false | — | Enables the embedded NNUE residual evaluation on top of HCE (off by default) |
+| `NNUEFile` | string | (empty) | — | Optional path to an external NNUE network file; when empty the embedded network is used |
 
 Advanced search and evaluation parameters are also exposed as UCI spin options for tuning.
 
@@ -89,7 +93,7 @@ It checks:
 ## Project structure
 
 ```text
-src/engine/   Engine sources (UCI, search, evaluation, position, bitboards, SEE)
+src/engine/   Engine sources (UCI, search, evaluation, position, bitboards, SEE, NNUE)
 scripts/      Build and regression scripts
 LICENSE       GNU General Public License v3.0
 ```
