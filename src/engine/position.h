@@ -3,6 +3,7 @@
 // Position representation, attack helpers, keys, make/unmake.
 #pragma once
 #include "bitboard.h"
+#include "nnue.h"
 #include <cstring>
 #include <string>
 
@@ -34,6 +35,7 @@ struct Position {
     Key keyHistory[MAX_HIST_PLY];
     Move moveHistory[MAX_HIST_PLY]; // moves played (for repetition / killer context)
     int moveHistoryCount;
+    NNUE::Accumulator nnueAcc; // incremental NNUE accumulator (follows make/unmake)
 
     Bitboard pieces(Color c, PieceType pt) const { return byType[pt] & byColor[c]; }
     Bitboard pieces(Color c) const { return byColor[c]; }
@@ -66,6 +68,7 @@ struct Position {
         std::memcpy(keyHistory, o.keyHistory, sizeof(Key) * size_t(std::min(o.keyHistoryCount, MAX_HIST_PLY)));
         moveHistoryCount = o.moveHistoryCount;
         std::memcpy(moveHistory, o.moveHistory, sizeof(Move) * size_t(std::min(o.moveHistoryCount, MAX_HIST_PLY)));
+        std::memcpy(&nnueAcc, &o.nnueAcc, sizeof(nnueAcc));
         st = states + idx;
     }
 };

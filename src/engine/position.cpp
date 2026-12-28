@@ -158,6 +158,7 @@ bool set_fen(Position& pos, const char* fen) {
     pos.keyHistory[pos.keyHistoryCount++] = pos.key;
     pos.moveHistoryCount = 0;
     pos.st->checkers = int(pos.checkers());
+    NNUE::refresh(pos.nnueAcc, pos.board);
     return true;
 }
 
@@ -228,6 +229,9 @@ void make_move(Position& pos, Move m, StateInfo* newSt) {
     Square from = from_sq(m), to = to_sq(m);
     int flag = move_flag(m);
     Piece pc = pos.board[from];
+    const bool nnueTrack = NNUE::tracking();
+    NNUE::DeltaTerm nt[6];
+    int nn = 0;
 
     Key k = pos.key ^ ZobSide;
 
@@ -296,12 +300,14 @@ void make_move(Position& pos, Move m, StateInfo* newSt) {
         Piece rook = pos.board[rf];
         remove_piece(pos, rf);
         put_piece(pos, rook, rt);
+        if (nnueTrack) { nt[nn++] = {rook, rf, -1}; nt[nn++] = {rook, rt, +1}; }
         k ^= ZobPiece[rook][rf] ^ ZobPiece[rook][rt];
     } else if (flag == MF_QCASTLE) {
         Square rf = us == WHITE ? SQ_A1 : SQ_A8, rt = us == WHITE ? SQ_D1 : SQ_D8;
         Piece rook = pos.board[rf];
         remove_piece(pos, rf);
         put_piece(pos, rook, rt);
+        if (nnueTrack) { nt[nn++] = {rook, rf, -1}; nt[nn++] = {rook, rt, +1}; }
         k ^= ZobPiece[rook][rf] ^ ZobPiece[rook][rt];
     } else if (flag == MF_DOUBLE) {
         Square eps = Square(int(from) + (us == WHITE ? 8 : -8));
@@ -332,6 +338,15 @@ void make_move(Position& pos, Move m, StateInfo* newSt) {
     newSt->pawnKey = pk;
     pos.gamePly++;
     pos.side = them;
+    if (nnueTrack) {
+        // Base terms: moving piece leaves 'from', captured piece (if any) leaves
+        // 'capSq', the (possibly promoted) piece appears on 'to'. For castling the
+        // rook terms were appended above, so everything is applied in one pass.
+        nt[nn++] = {pc, from, -1};
+        if (captured != NO_PIECE) nt[nn++] = {captured, capSq, -1};
+        nt[nn++] = {placed, to, +1};
+        NNUE::apply_terms(pos.nnueAcc, nt, nn);
+    }
 }
 
 void unmake_move(Position& pos, Move m) {
@@ -341,27 +356,37 @@ void unmake_move(Position& pos, Move m) {
     int flag = move_flag(m);
     StateInfo* st = pos.st;
     StateInfo* prev = pos.st - 1;
+    const bool nnueTrack = NNUE::tracking();
+    NNUE::DeltaTerm nt[6];
+    int nn = 0;
 
     Piece placed = pos.board[to];
     Piece pc = placed;
     if (flag == MF_PROMO || flag == MF_PROMO_CAP) pc = make_piece(us, PAWN);
+    if (nnueTrack) { nt[nn++] = {placed, to, -1}; nt[nn++] = {pc, from, +1}; }
     // remove the moving piece from 'to'
     remove_piece(pos, to);
     put_piece(pos, pc, from);
     // restore the captured material (or the pawn captured en passant)
     if (flag == MF_EP) {
-        put_piece(pos, make_piece(~us, PAWN), Square(int(to) + (us == WHITE ? -8 : 8)));
+        Square capSq = Square(int(to) + (us == WHITE ? -8 : 8));
+        Piece capPawn = make_piece(~us, PAWN);
+        if (nnueTrack) nt[nn++] = {capPawn, capSq, +1};
+        put_piece(pos, capPawn, capSq);
     } else if (flag == MF_CAPTURE || flag == MF_PROMO_CAP) {
+        if (nnueTrack) nt[nn++] = {st->captured, to, +1};
         put_piece(pos, st->captured, to);
     }
     if (flag == MF_KCASTLE) {
         Square rf = us == WHITE ? SQ_H1 : SQ_H8, rt = us == WHITE ? SQ_F1 : SQ_F8;
         Piece rook = pos.board[rt];
+        if (nnueTrack) { nt[nn++] = {rook, rt, -1}; nt[nn++] = {rook, rf, +1}; }
         remove_piece(pos, rt);
         put_piece(pos, rook, rf);
     } else if (flag == MF_QCASTLE) {
         Square rf = us == WHITE ? SQ_A1 : SQ_A8, rt = us == WHITE ? SQ_D1 : SQ_D8;
         Piece rook = pos.board[rt];
+        if (nnueTrack) { nt[nn++] = {rook, rt, -1}; nt[nn++] = {rook, rf, +1}; }
         remove_piece(pos, rt);
         put_piece(pos, rook, rf);
     }
@@ -372,4 +397,5 @@ void unmake_move(Position& pos, Move m) {
     pos.key = prev->key;
     pos.pawnKey = prev->pawnKey;
     pos.st = prev;
+    if (nnueTrack) NNUE::apply_terms(pos.nnueAcc, nt, nn);
 }

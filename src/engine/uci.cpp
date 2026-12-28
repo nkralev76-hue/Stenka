@@ -4,6 +4,7 @@
 #include "bitboard.h"
 #include "position.h"
 #include "eval.h"
+#include "nnue.h"
 #include "search.h"
 #include "see.h"
 #include <atomic>
@@ -123,7 +124,10 @@ int main(int argc, char** argv) {
         std::string a = argv[i];
         if (a == "perft" && i + 1 < argc) {
             int d = atoi(argv[i + 1]);
+            bool wasTracking = NNUE::tracking();
+            NNUE::set_tracking(false);
             uint64_t n = perft(pos, d);
+            NNUE::set_tracking(wasTracking);
             printf("perft %d = %llu\n", d, (unsigned long long)n);
             return 0;
         }
@@ -176,6 +180,8 @@ int main(int argc, char** argv) {
                 if (l.empty()) continue;
                 printf("option %s\n", l.c_str());
             }
+            printf("option name UseNNUE type check default %s\n", Eval::nnue_enabled() ? "true" : "false");
+            printf("option name NNUEFile type string default <empty>\n");
             printf("uciok\n");
             fflush(stdout);
         } else if (cmd == "isready") {
@@ -215,6 +221,23 @@ int main(int argc, char** argv) {
                 Search::set_option("MoveOverhead", atoi(value.c_str()));
             } else if (name == "Threads") {
                 Search::set_option("Threads", atoi(value.c_str()));
+            } else if (name == "UseNNUE") {
+                bool on = (value == "true" || value == "1");
+                Eval::set_use_nnue(on);
+                if (on && NNUE::loaded()) NNUE::refresh(pos.nnueAcc, pos.board);
+            } else if (name == "NNUEFile") {
+                joinWorker();
+                if (value == "<empty>") value.clear();
+                if (!value.empty()) {
+                    if (NNUE::load_file(value.c_str())) {
+                        NNUE::refresh(pos.nnueAcc, pos.board);
+                        printf("info string NNUE loaded from %s (%s, clamp %d)\n", NNUE::source(),
+                               NNUE::absolute() ? "absolute" : "residual", NNUE::residual_clamp());
+                    } else {
+                        printf("info string NNUE load failed: %s\n", value.c_str());
+                    }
+                    fflush(stdout);
+                }
             } else {
                 // try search tunables, then eval tunables
                 if (value == "true" || value == "false") {
@@ -280,11 +303,16 @@ int main(int argc, char** argv) {
             int mg, eg, phase;
             Eval::evaluate_white(pos, &mg, &eg, &phase);
             printf("eval stm %d | white mg %d eg %d phase %d\n", Eval::evaluate(pos), mg, eg, phase);
+            if (NNUE::loaded())
+                printf("nnue raw %d enabled %d\n", NNUE::output(pos.nnueAcc, pos.side), (int)Eval::nnue_enabled());
             fflush(stdout);
         } else if (cmd == "perft") {
             int d;
             ss >> d;
+            bool wasTracking = NNUE::tracking();
+            NNUE::set_tracking(false);
             uint64_t n = perft(pos, d);
+            NNUE::set_tracking(wasTracking);
             printf("perft %d = %llu\n", d, (unsigned long long)n);
             fflush(stdout);
         } else if (cmd == "divide") {

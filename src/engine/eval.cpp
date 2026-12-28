@@ -3,6 +3,7 @@
 // Hand-crafted evaluation (HCE) for Stenka.
 // PeSTO-style tapered eval with Sonnet 5.5 tables and tuned parameters.
 #include "eval.h"
+#include "nnue.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -58,7 +59,13 @@ static int P_BLONG[2] = {2, 5};
 
 static inline int cheb(int a, int b) { return std::max(std::abs((a & 7) - (b & 7)), std::abs((a >> 3) - (b >> 3))); }
 
-void init() {}
+void init() {
+    NNUE::load_embedded();
+}
+
+bool nnue_loaded() { return NNUE::loaded(); }
+bool nnue_enabled() { return NNUE::enabled(); }
+void set_use_nnue(bool on) { NNUE::set_enabled(on); }
 
 static int eval_core(const Position& p, int* mgOut, int* egOut, int* phaseOut) {
     int mg = 0, eg = 0;
@@ -259,7 +266,16 @@ int evaluate_white(const Position& pos, int* mgOut, int* egOut, int* phaseOut) {
 
 int evaluate(const Position& pos) {
     int sc = eval_core(pos, nullptr, nullptr, nullptr);
-    return (pos.side == WHITE ? sc : -sc) + P_TEMPO;
+    int v = (pos.side == WHITE ? sc : -sc) + P_TEMPO;
+    if (NNUE::enabled()) {
+        int n = NNUE::output(pos.nnueAcc, pos.side);
+        if (NNUE::absolute()) return n;
+        const int c = NNUE::residual_clamp();
+        if (n > c) n = c;
+        else if (n < -c) n = -c;
+        v += n;
+    }
+    return v;
 }
 
 bool set_param(const std::string& name, int value) {
@@ -268,7 +284,10 @@ bool set_param(const std::string& name, int value) {
 }
 
 void print_params() {
-    printf("HCE (Sonnet 5.5 tables)\n");
+    printf("HCE (Sonnet 5.5 tables) + %s\n", NNUE::loaded()
+        ? (NNUE::absolute() ? "NNUE absolute (768->256, replaces HCE)"
+                            : "NNUE residual (768->256)")
+        : "no NNUE");
 }
 
 } // namespace Eval

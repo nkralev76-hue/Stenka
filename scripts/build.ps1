@@ -11,6 +11,7 @@ Set-Location $Root
 $sources = @(
     "src\engine\bitboard.cpp",
     "src\engine\eval.cpp",
+    "src\engine\nnue.cpp",
     "src\engine\position.cpp",
     "src\engine\search.cpp",
     "src\engine\see.cpp",

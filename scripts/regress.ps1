@@ -53,7 +53,7 @@ Invoke-Step "ponder protocol" { python (Join-Path $scriptDir "ponder_check.py") 
 
 Invoke-Step "keytest (Zobrist do/undo)" {
     $ktExe = Join-Path $env:TEMP "stenka_regress_keytest.exe"
-    & g++ -std=c++17 -O2 -I "src\engine" -o $ktExe (Join-Path $scriptDir "keytest.cpp") "src\engine\bitboard.cpp" "src\engine\position.cpp"
+    & g++ -std=c++17 -O2 -I "src\engine" -o $ktExe (Join-Path $scriptDir "keytest.cpp") "src\engine\bitboard.cpp" "src\engine\position.cpp" "src\engine\nnue.cpp"
     if ($LASTEXITCODE -ne 0) { return }
     & $ktExe | Select-Object -Last 8
 }

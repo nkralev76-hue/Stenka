@@ -14,6 +14,11 @@ extern const int PieceValue[7];
 
 void init();
 
+// NNUE (embedded 768->256 network; residual correction on top of the HCE eval).
+bool nnue_loaded();
+bool nnue_enabled();
+void set_use_nnue(bool on);
+
 // White-relative evaluation (midgame / endgame split).
 int evaluate_white(const Position& pos, int* mgOut = nullptr, int* egOut = nullptr, int* phaseOut = nullptr);
 
