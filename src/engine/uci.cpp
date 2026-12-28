@@ -219,6 +219,9 @@ int main(int argc, char** argv) {
                 Search::set_hash(atoi(value.c_str()));
             } else if (name == "Move Overhead") {
                 Search::set_option("MoveOverhead", atoi(value.c_str()));
+            } else if (name == "Ponder") {
+                // Pondering is driven by the go ponder / ponderhit commands; the
+                // option only tells GUIs that the engine supports it.
             } else if (name == "Threads") {
                 Search::set_option("Threads", atoi(value.c_str()));
             } else if (name == "UseNNUE") {

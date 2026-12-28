@@ -40,8 +40,9 @@ Measured in 400-game matches at 1s + 0.01s increment, 6 concurrent games, Hash 1
 |--------|------|---------|-------|-------------|
 | `Hash` | spin | 256 | 1–65536 | Transposition table size in MB |
 | `Threads` | spin | 3 | 1–16 | Number of search threads |
-| `Move Overhead` | spin | 100 | 0–5000 | Time in milliseconds reserved for GUI and communication latency |
-| `Clear Hash` | button | — | — | Clears the transposition table |
+| `Move Overhead` | spin | 100 | 0-5000 | Time in milliseconds reserved for GUI and communication latency |
+| `Ponder` | check | false | - | Signals that the engine supports pondering (pondering is driven by `go ponder` / `ponderhit`) |
+| `Clear Hash` | button | - | - | Clears the transposition table |
 | `UseNNUE` | check | false | — | Enables the embedded NNUE residual evaluation on top of HCE (off by default) |
 | `NNUEFile` | string | (empty) | — | Optional path to an external NNUE network file; when empty the embedded network is used |
 

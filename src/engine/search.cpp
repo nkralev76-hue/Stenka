@@ -1071,6 +1071,7 @@ std::string option_list() {
     os << "name Hash type spin default 256 min 1 max 65536\n";
     os << "name Threads type spin default " << T.threads << " min 1 max " << MAX_THREADS << "\n";
     os << "name Move Overhead type spin default " << T.moveOverhead << " min 0 max 5000\n";
+    os << "name Ponder type check default false\n";
     os << "name Clear Hash type button\n";
     int n = 0;
     TunableEntry* tab = tunable_table(n);
