@@ -234,8 +234,11 @@ int main(int argc, char** argv) {
                 if (!value.empty()) {
                     if (NNUE::load_file(value.c_str())) {
                         NNUE::refresh(pos.nnueAcc, pos.board);
-                        printf("info string NNUE loaded from %s (%s, clamp %d)\n", NNUE::source(),
-                               NNUE::absolute() ? "absolute" : "residual", NNUE::residual_clamp());
+                        printf("info string NNUE loaded from %s (%s, %s, %d output bucket%s, %d king bucket%s, clamp %d)\n",
+                               NNUE::source(), NNUE::absolute() ? "absolute" : "residual",
+                               NNUE::snc() ? "screlu-snc" : NNUE::screlu() ? "screlu" : "relu",
+                               NNUE::output_buckets(), NNUE::output_buckets() > 1 ? "s" : "",
+                               NNUE::king_buckets(), NNUE::king_buckets() > 1 ? "s" : "", NNUE::residual_clamp());
                     } else {
                         printf("info string NNUE load failed: %s\n", value.c_str());
                     }
@@ -307,7 +310,7 @@ int main(int argc, char** argv) {
             Eval::evaluate_white(pos, &mg, &eg, &phase);
             printf("eval stm %d | white mg %d eg %d phase %d\n", Eval::evaluate(pos), mg, eg, phase);
             if (NNUE::loaded())
-                printf("nnue raw %d enabled %d\n", NNUE::output(pos.nnueAcc, pos.side), (int)Eval::nnue_enabled());
+                printf("nnue raw %d enabled %d\n", NNUE::output(pos.nnueAcc, pos.side, popcount(pos.occupied())), (int)Eval::nnue_enabled());
             fflush(stdout);
         } else if (cmd == "perft") {
             int d;

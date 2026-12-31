@@ -13,7 +13,7 @@ Prebuilt Windows x86-64 binaries (portable and native) are available in [Release
 
 - Bitboard position representation with magic-bitboard sliding attacks
 - Hand-crafted tapered evaluation: material and piece-square tables, pawn structure, mobility, king safety, threats and passed pawns
-- Optional NNUE evaluation: embedded self-trained 768→256 residual network (clipped ReLU, incremental int16 accumulator with AVX2 fast path) that refines the HCE score when enabled with `UseNNUE true`
+- Optional NNUE evaluation: embedded self-trained 768→256 residual network (SCReLU hidden layer, incremental int16 accumulator with AVX2 fast path, quantized output) that refines the HCE score when enabled with `UseNNUE true`
 - Principal Variation Search (PVS) with aspiration windows
 - Transposition table with Zobrist hashing and prefetch
 - Null-move pruning, ProbCut and internal iterative reduction
@@ -26,13 +26,15 @@ Prebuilt Windows x86-64 binaries (portable and native) are available in [Release
 
 ## Strength
 
-Measured in 400-game matches at 1s + 0.01s increment, 6 concurrent games, Hash 16 MB, using the UHO_4060_v2 opening book:
+Measured in 400- and 800-game matches at 1s + 0.01s increment, 6 concurrent games, Hash 16 MB, using the UHO_4060_v2 opening book:
 
 | Match | Score | W / D / L | Elo |
 |-------|-------|-----------|-----|
 | Stenka v8 vs Sonnet 5.5 (HCE) | 77.38% | +246 =127 -27 | +213.60 ± 28.81 |
 | Stenka v8 vs Stenka v4 | 61.75% | +175 =144 -81 | +83.20 ± 26.41 |
 | Stenka v8.1 + NNUE residual (`UseNNUE true`) vs Stenka v8.1 (HCE) | 63.38% | +205 =97 -98 | +95.26 ± 30.50 |
+| Stenka v10.0 + NNUE (`UseNNUE true`) vs Stenka v8.1 (HCE) | 71.88% | +489 =172 -139 | +162.99 ± 21.97 |
+| Stenka v10.0 + NNUE (`UseNNUE true`) vs Stenka v9.0 (NNUE pilot) | 55.56% | +312 =265 -223 | +38.81 ± 18.49 |
 
 ## UCI options
 

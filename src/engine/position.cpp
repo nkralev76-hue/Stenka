@@ -346,6 +346,9 @@ void make_move(Position& pos, Move m, StateInfo* newSt) {
         if (captured != NO_PIECE) nt[nn++] = {captured, capSq, -1};
         nt[nn++] = {placed, to, +1};
         NNUE::apply_terms(pos.nnueAcc, nt, nn);
+        // A king move may change the perspective's king bucket (or the king
+        // itself is a feature), so rebuild that perspective from the board.
+        if (ptype == KING) NNUE::on_king_move(pos.nnueAcc, pos.board, int(us));
     }
 }
 
@@ -397,5 +400,8 @@ void unmake_move(Position& pos, Move m) {
     pos.key = prev->key;
     pos.pawnKey = prev->pawnKey;
     pos.st = prev;
-    if (nnueTrack) NNUE::apply_terms(pos.nnueAcc, nt, nn);
+    if (nnueTrack) {
+        NNUE::apply_terms(pos.nnueAcc, nt, nn);
+        if (type_of(pc) == KING) NNUE::on_king_move(pos.nnueAcc, pos.board, int(us));
+    }
 }

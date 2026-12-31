@@ -268,7 +268,7 @@ int evaluate(const Position& pos) {
     int sc = eval_core(pos, nullptr, nullptr, nullptr);
     int v = (pos.side == WHITE ? sc : -sc) + P_TEMPO;
     if (NNUE::enabled()) {
-        int n = NNUE::output(pos.nnueAcc, pos.side);
+        int n = NNUE::output(pos.nnueAcc, pos.side, popcount(pos.occupied()));
         if (NNUE::absolute()) return n;
         const int c = NNUE::residual_clamp();
         if (n > c) n = c;
