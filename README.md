@@ -13,7 +13,7 @@ Prebuilt Windows x86-64 binaries (portable and native) are available in [Release
 
 - Bitboard position representation with magic-bitboard sliding attacks
 - Hand-crafted tapered evaluation: material and piece-square tables, pawn structure, mobility, king safety, threats and passed pawns
-- Optional NNUE evaluation: embedded self-trained 768→256 residual network (SCReLU hidden layer, incremental int16 accumulator with AVX2 fast path, quantized output) that refines the HCE score when enabled with `UseNNUE true`
+- NNUE evaluation (enabled by default; disable with `UseNNUE false`): embedded self-trained 768→256 residual network (SCReLU hidden layer, incremental int16 accumulator with AVX2 fast path, quantized output) that refines the HCE score
 - Principal Variation Search (PVS) with aspiration windows
 - Transposition table with Zobrist hashing and prefetch
 - Null-move pruning, ProbCut and internal iterative reduction
@@ -45,7 +45,7 @@ Measured in 400- and 800-game matches at 1s + 0.01s increment, 6 concurrent game
 | `Move Overhead` | spin | 100 | 0-5000 | Time in milliseconds reserved for GUI and communication latency |
 | `Ponder` | check | false | - | Signals that the engine supports pondering (pondering is driven by `go ponder` / `ponderhit`) |
 | `Clear Hash` | button | - | - | Clears the transposition table |
-| `UseNNUE` | check | false | — | Enables the embedded NNUE residual evaluation on top of HCE (off by default) |
+| `UseNNUE` | check | true | — | Enables the embedded NNUE residual evaluation on top of HCE (set `false` for pure HCE) |
 | `NNUEFile` | string | (empty) | — | Optional path to an external NNUE network file; when empty the embedded network is used |
 
 Advanced search and evaluation parameters are also exposed as UCI spin options for tuning.
@@ -87,7 +87,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\regress.ps1
 It checks:
 
 1. Perft counts on standard test positions
-2. Tactical search: the engine must play `d4e5` (Bxe5) in a known position at depths 5–10
+2. Tactical search: in the Qe5 position the engine must play `d4e5` (Be5) with HCE (`UseNNUE false`) and `e1e8` (Rxe8+) with NNUE/default at depths 5–10
 3. `go nodes` node limit handling
 4. Short UCI self-play smoke test
 5. UCI ponder protocol: `go ponder`, `ponderhit`, `stop`, immediate move after a long ponder

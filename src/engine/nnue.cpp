@@ -56,7 +56,7 @@ struct Weights {
 
 Weights W;
 bool loaded_ = false;
-bool useNnue_ = false; // pilot default: HCE stays the default (keeps the Qe5 gate green)
+bool useNnue_ = true;  // NNUE evaluation is enabled by default (disable with UseNNUE false)
 bool tracking_ = false;
 bool absolute_ = false;
 bool small16_ = false;

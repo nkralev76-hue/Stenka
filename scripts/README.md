@@ -21,7 +21,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\regress.ps1 -Exe bui
 Runs:
 
 1. `regress\perft_suite.py` — standard perft positions (counts must match exactly).
-2. `regress\qe5_check.py` — the `Qe5??` position must return `d4e5` (Bxe5) at depth 5–10.
+2. `regress\qe5_check.py` — the `Qe5??` position: HCE (`UseNNUE false`) must return `d4e5` (Be5) and NNUE/default must return `e1e8` (Rxe8+) at depth 5–10.
 3. `regress\node_limit_check.py` — `go nodes 10000` must stop by itself and return a move.
 4. `regress\selfplay_check.py` — two instances play short UCI games without crashing.
 5. `regress\ponder_check.py` — real UCI pondering (`go ponder`, `ponderhit`, `stop`, immediate move after a long ponder).

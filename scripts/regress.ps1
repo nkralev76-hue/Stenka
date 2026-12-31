@@ -5,7 +5,7 @@ param(
 # Regression suite for Stenka:
 #   1) build (unless -SkipBuild / -Exe given)
 #   2) perft suite
-#   3) Qe5 position search check (must return Bxe5 = d4e5 at depth 5..10)
+#   3) Qe5 position search check (HCE: d4e5 at depth 5..10; NNUE/default: e1e8 at depth 5..10)
 #   4) `go nodes` limit check
 #   5) short UCI self-play smoke test
 #   6) UCI ponder protocol (go ponder / ponderhit / stop)
