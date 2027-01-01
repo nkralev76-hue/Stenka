@@ -13,7 +13,7 @@ Prebuilt Windows x86-64 binaries (portable and native) are available in [Release
 
 - Bitboard position representation with magic-bitboard sliding attacks
 - Hand-crafted tapered evaluation: material and piece-square tables, pawn structure, mobility, king safety, threats and passed pawns
-- NNUE evaluation (enabled by default; disable with `UseNNUE false`): embedded self-trained 768→256 residual network (SCReLU hidden layer, incremental int16 accumulator with AVX2 fast path, quantized output) trained on ~14.8M self-play positions, refining the HCE score; `NNUEFile` can also load external SNC networks with a 512-neuron hidden layer
+- NNUE evaluation (enabled by default; disable with `UseNNUE false`): embedded 768→256 residual network (SCReLU hidden layer, incremental int16 accumulator with AVX2 fast path, quantized output) trained on ~17.8M positions, refining the HCE score; `NNUEFile` can also load external SNC networks with a 512-neuron hidden layer
 - Principal Variation Search (PVS) with aspiration windows
 - Transposition table with Zobrist hashing and prefetch
 - Null-move pruning, ProbCut and internal iterative reduction
@@ -37,6 +37,13 @@ Measured in 400-, 800- and 1600-game matches at 1s + 0.01s increment, 6 concurre
 | Stenka v10.0 + NNUE (`UseNNUE true`) vs Stenka v9.0 (NNUE pilot) | 55.56% | +312 =265 -223 | +38.81 ± 18.49 |
 | Stenka v11.0 vs Stenka v10.1 (embedded binaries, 800 games) | 56.25% | +313 =274 -213 | +43.66 ± 18.0 |
 | Stenka v11.0 network vs v10.1 network (same binary, 1600 games) | 53.97% | +575 =577 -448 | +27.64 ± 13.10 |
+| Stenka v12.0 network vs v11.0 network (same binary, 800 games) | 58.12% | +344 =242 -214 | +56.96 ± 19.45 |
+| Stenka v12.0 network vs v11.0 network (same binary, 1600 games) | 53.41% | +583 =543 -474 | +23.71 ± 13.19 |
+| Stenka v12.0 network vs v11.0 network (same binary, 2400 games combined) | 54.98% | +927 =785 -688 | ~+34.7 |
+
+### Network training data
+
+The v12.0 embedded network was trained on 17.79M positions after the `|score| < 1900` filter: the 14.79M self-play positions of the v10/v11 generations (teachers: Stenka's own HCE and NNUE search) plus 3.00M generation-4 positions taken from Stenka v11.0 self-play games. The generation-4 labels are **Stockfish 19** search evaluations of the exact positions (`go nodes 1000`, score scaled by 0.83 to the Stenka centipawn scale); the game moves, HCE column, trainer and all network weights are the project's own. No third-party network weights or evaluation tables are used.
 
 ## UCI options
 
@@ -89,7 +96,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\regress.ps1
 It checks:
 
 1. Perft counts on standard test positions
-2. Tactical search: in the Qe5 position the engine must play `d4e5` (Be5) with HCE (`UseNNUE false`) and `e1e8` (Rxe8+) with NNUE/default at depths 5–10
+2. Tactical search: in the Qe5 position the engine must find a winning move at depths 5–10: `d4e5` (Be5) with HCE (`UseNNUE false`), and `e1e8` (Rxe8+), `d4e5` or `e1f1` with NNUE/default
 3. `go nodes` node limit handling
 4. Short UCI self-play smoke test
 5. UCI ponder protocol: `go ponder`, `ponderhit`, `stop`, immediate move after a long ponder
