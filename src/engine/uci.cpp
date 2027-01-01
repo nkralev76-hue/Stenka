@@ -234,9 +234,10 @@ int main(int argc, char** argv) {
                 if (!value.empty()) {
                     if (NNUE::load_file(value.c_str())) {
                         NNUE::refresh(pos.nnueAcc, pos.board);
-                        printf("info string NNUE loaded from %s (%s, %s, %d output bucket%s, %d king bucket%s, clamp %d)\n",
+                        printf("info string NNUE loaded from %s (%s, %s, 768->%d, %d output bucket%s, %d king bucket%s, clamp %d)\n",
                                NNUE::source(), NNUE::absolute() ? "absolute" : "residual",
                                NNUE::snc() ? "screlu-snc" : NNUE::screlu() ? "screlu" : "relu",
+                               NNUE::hidden(),
                                NNUE::output_buckets(), NNUE::output_buckets() > 1 ? "s" : "",
                                NNUE::king_buckets(), NNUE::king_buckets() > 1 ? "s" : "", NNUE::residual_clamp());
                     } else {

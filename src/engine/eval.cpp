@@ -284,10 +284,13 @@ bool set_param(const std::string& name, int value) {
 }
 
 void print_params() {
-    printf("HCE (Sonnet 5.5 tables) + %s\n", NNUE::loaded()
-        ? (NNUE::absolute() ? "NNUE absolute (768->256, replaces HCE)"
-                            : "NNUE residual (768->256)")
-        : "no NNUE");
+    if (!NNUE::loaded()) {
+        printf("HCE (Sonnet 5.5 tables) + no NNUE\n");
+        return;
+    }
+    printf("HCE (Sonnet 5.5 tables) + %s (768->%d%s)\n",
+           NNUE::absolute() ? "NNUE absolute" : "NNUE residual",
+           NNUE::hidden(), NNUE::absolute() ? ", replaces HCE" : "");
 }
 
 } // namespace Eval

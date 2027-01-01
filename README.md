@@ -13,7 +13,7 @@ Prebuilt Windows x86-64 binaries (portable and native) are available in [Release
 
 - Bitboard position representation with magic-bitboard sliding attacks
 - Hand-crafted tapered evaluation: material and piece-square tables, pawn structure, mobility, king safety, threats and passed pawns
-- NNUE evaluation (enabled by default; disable with `UseNNUE false`): embedded self-trained 768→256 residual network (SCReLU hidden layer, incremental int16 accumulator with AVX2 fast path, quantized output) that refines the HCE score
+- NNUE evaluation (enabled by default; disable with `UseNNUE false`): embedded self-trained 768→256 residual network (SCReLU hidden layer, incremental int16 accumulator with AVX2 fast path, quantized output) trained on ~14.8M self-play positions, refining the HCE score; `NNUEFile` can also load external SNC networks with a 512-neuron hidden layer
 - Principal Variation Search (PVS) with aspiration windows
 - Transposition table with Zobrist hashing and prefetch
 - Null-move pruning, ProbCut and internal iterative reduction
@@ -26,7 +26,7 @@ Prebuilt Windows x86-64 binaries (portable and native) are available in [Release
 
 ## Strength
 
-Measured in 400- and 800-game matches at 1s + 0.01s increment, 6 concurrent games, Hash 16 MB, using the UHO_4060_v2 opening book:
+Measured in 400-, 800- and 1600-game matches at 1s + 0.01s increment, 6 concurrent games, Hash 16 MB, Threads 3, using the UHO_4060_v2 opening book:
 
 | Match | Score | W / D / L | Elo |
 |-------|-------|-----------|-----|
@@ -35,6 +35,8 @@ Measured in 400- and 800-game matches at 1s + 0.01s increment, 6 concurrent game
 | Stenka v8.1 + NNUE residual (`UseNNUE true`) vs Stenka v8.1 (HCE) | 63.38% | +205 =97 -98 | +95.26 ± 30.50 |
 | Stenka v10.0 + NNUE (`UseNNUE true`) vs Stenka v8.1 (HCE) | 71.88% | +489 =172 -139 | +162.99 ± 21.97 |
 | Stenka v10.0 + NNUE (`UseNNUE true`) vs Stenka v9.0 (NNUE pilot) | 55.56% | +312 =265 -223 | +38.81 ± 18.49 |
+| Stenka v11.0 vs Stenka v10.1 (embedded binaries, 800 games) | 56.25% | +313 =274 -213 | +43.66 ± 18.0 |
+| Stenka v11.0 network vs v10.1 network (same binary, 1600 games) | 53.97% | +575 =577 -448 | +27.64 ± 13.10 |
 
 ## UCI options
 
