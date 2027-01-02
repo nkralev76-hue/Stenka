@@ -5,8 +5,10 @@ Both evaluation modes must find a winning continuation at depths 5..10:
   - NNUE (default, UseNNUE true): must play a winning continuation at every
     depth: e1e8 (Rxe8+ Qxe8, trading rooks into a won endgame), d4e5 (Be5)
     or e1f1. The v11.0 network chose e1e8 at all depths; the v12.0 network
-    (Stockfish-19-distilled labels) chooses d4e5 (e1f1 at depth 9). All three
-    score about +4.4 to +5.1 pawns in the engine's NNUE evaluation.
+    (Stockfish-19-distilled labels) chose d4e5 (e1f1 at depth 9); the v12.1
+    network (more Stockfish-19-distilled positions) chooses d4e5 at depths
+    5-6 and e1e8 at depths 7-10. All three score about +4.4 to +5.9 pawns in
+    the engine's NNUE evaluation.
 
 Usage: python scripts/regress/qe5_check.py [path-to-exe]
 """

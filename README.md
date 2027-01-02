@@ -13,7 +13,7 @@ Prebuilt Windows x86-64 binaries (portable and native) are available in [Release
 
 - Bitboard position representation with magic-bitboard sliding attacks
 - Hand-crafted tapered evaluation: material and piece-square tables, pawn structure, mobility, king safety, threats and passed pawns
-- NNUE evaluation (enabled by default; disable with `UseNNUE false`): embedded 768→256 residual network (SCReLU hidden layer, incremental int16 accumulator with AVX2 fast path, quantized output) trained on ~17.8M positions, refining the HCE score; `NNUEFile` can also load external SNC networks with a 512-neuron hidden layer
+- NNUE evaluation (enabled by default; disable with `UseNNUE false`): embedded 768→256 residual network (SCReLU hidden layer, incremental int16 accumulator with AVX2 fast path, quantized output) trained on ~20.8M positions, refining the HCE score; `NNUEFile` can also load external SNC networks with a 512-neuron hidden layer
 - Principal Variation Search (PVS) with aspiration windows
 - Transposition table with Zobrist hashing and prefetch
 - Null-move pruning, ProbCut and internal iterative reduction
@@ -40,10 +40,14 @@ Measured in 400-, 800- and 1600-game matches at 1s + 0.01s increment, 6 concurre
 | Stenka v12.0 network vs v11.0 network (same binary, 800 games) | 58.12% | +344 =242 -214 | +56.96 ± 19.45 |
 | Stenka v12.0 network vs v11.0 network (same binary, 1600 games) | 53.41% | +583 =543 -474 | +23.71 ± 13.19 |
 | Stenka v12.0 network vs v11.0 network (same binary, 2400 games combined) | 54.98% | +927 =785 -688 | ~+34.7 |
+| Stenka v12.1 network vs v12.0 network (same binary, 800 games) | 54.31% | +300 =269 -231 | +30.04 ± 18.55 |
+| Stenka v12.1 network vs v12.0 network (same binary, 1600 games) | 50.94% | +553 =524 -523 | +6.52 ± 13.70 |
+| Stenka v12.1 network vs v12.0 network (same binary, 2400 games combined) | 52.06% | +853 =793 -754 | ~+14.3 |
+| Stenka v12.1 vs Stenka v12.0 (embedded binaries, 800 games) | 61.50% | +371 =242 -187 | +81.37 ± 19.78 |
 
 ### Network training data
 
-The v12.0 embedded network was trained on 17.79M positions after the `|score| < 1900` filter: the 14.79M self-play positions of the v10/v11 generations (teachers: Stenka's own HCE and NNUE search) plus 3.00M generation-4 positions taken from Stenka v11.0 self-play games. The generation-4 labels are **Stockfish 19** search evaluations of the exact positions (`go nodes 1000`, score scaled by 0.83 to the Stenka centipawn scale); the game moves, HCE column, trainer and all network weights are the project's own. No third-party network weights or evaluation tables are used.
+The v12.1 embedded network was trained on 20.80M positions after the `|score| < 1900` filter: the 14.79M self-play positions of the v10/v11 generations (teachers: Stenka's own HCE and NNUE search), 3.00M generation-4 positions taken from Stenka v11.0 self-play games, and 3.00M generation-5 positions taken from Stenka v12.0 self-play games. All 6.00M generation-4/5 labels are **Stockfish 19** search evaluations of the exact positions (`go nodes 1000`, score scaled by 0.83 to the Stenka centipawn scale); the game moves, HCE column, trainer and all network weights are the project's own. No third-party network weights or evaluation tables are used. (v12.0 used the same recipe with 17.79M positions and 3.00M Stockfish-19-labelled generation-4 positions.)
 
 ## UCI options
 
